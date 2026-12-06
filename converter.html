@@ -160,6 +160,9 @@
         const worksheet = workbook.Sheets[firstSheetName];
         const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
 
+        const bookingsSheet = workbook.Sheets['Bookings'];
+        const bookingsRows = bookingsSheet ? XLSX.utils.sheet_to_json(bookingsSheet, { defval: "" }) : [];
+
         rows.forEach(row => {
             const rawType = String(row['Transactietype'] || row['Type'] || '').trim();
             const typeLower = rawType.toLowerCase();
@@ -170,7 +173,6 @@
             // TRANSACTIONS
             if (typeLower === 'transactie' || typeLower === 'transaction') {
                 const parsed = parseActies(row['Acties'] || row['Action'] || '');
-                const instrumentType = String(row['Type'] || '').trim().toLowerCase();
                 
                 let instrName = String(row['Instrument'] || "").trim();
                 if (instrName && !instrName.endsWith("(c)")) {
@@ -190,8 +192,18 @@
                 const tradeVolumeInBase = tradeVolumeInCurrency * exRate; 
                 
                 let taxRate = 0;
-                if (instrumentType === 'etf' || instrumentType === 'etc') { taxRate = 0.0012; }
-                else if (instrumentType === 'stock') { taxRate = 0.0035; }
+                const matchingBooking = bookingsRows.find(b => 
+                    ((row['Transactie-ID'] && String(b['Transactie-ID']) === String(row['Transactie-ID'])) ||
+                     (row['Bk Record Id'] && String(b['Bk Record Id']) === String(row['Bk Record Id'])) ||
+                     (row['Bk Record Id'] && String(b['Bk Record Id']) === String(row['Bk Record Id']))) &&
+                    /beurstaks/i.test(String(b['Amount Type'] || ''))
+                );
+                if (matchingBooking) {
+                    const taxMatch = String(matchingBooking['Amount Type']).match(/Beurstaks\s+(\d+(?:[.,]\d+)?)\s*%/i);
+                    if (taxMatch) {
+                        taxRate = parseFloat(taxMatch[1].replace(',', '.')) / 100;
+                    }
+                }
 
                 let calculatedTax = Math.round((tradeVolumeInBase * taxRate) * 100) / 100;
                 
