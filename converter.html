@@ -217,6 +217,8 @@
                 let exchangeValue = row['Uitwisselingsbeschrijving'] || "";
                 if (exchangeValue === "Deutsche Börse (Indices & ETFs)") {
                     exchangeValue = "XETRA Exchange";
+                } else if (exchangeValue === "London Stock Exchange (ETFs)") {
+                    exchangeValue = "London Stock Exchange";
                 } else if (exchangeValue) {
                     exchangeValue = exchangeValue.replace(/\s*\([^)]*\)/g, '').trim();
                 }
@@ -255,7 +257,9 @@
                 }
 
                 let divExchange = String(row['Uitwisselingsbeschrijving'] || "").trim();
-                if (divExchange) {
+                if (divExchange === "London Stock Exchange (ETFs)") {
+                    divExchange = "London Stock Exchange";
+                } else if (divExchange) {
                     divExchange = divExchange.replace(/\s*\([^)]*\)/g, '').trim();
                 }
 
